@@ -90,3 +90,41 @@ describe("altonautApi.getMyVouchers", () => {
     });
   });
 });
+
+describe("API base URL resolution", () => {
+  const baseUrlUsed = async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: { active: [], past: [] } }));
+    vi.stubGlobal("fetch", fetchMock);
+    loadAltonaut();
+    await window.altonautApi.getMyVouchers();
+    return fetchMock.mock.calls[0][0];
+  };
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/portal/entry/controller/site/portal");
+    delete window.altonautApi;
+    delete window.__ALTONAUT_API_BASE_URL;
+  });
+
+  it("uses the override when it is set", async () => {
+    window.__ALTONAUT_API_BASE_URL = "https://staging.example.test/api/v1/";
+    expect(await baseUrlUsed()).toBe("https://staging.example.test/api/v1/me/vouchers");
+  });
+
+  it("uses the dev backend on localhost", async () => {
+    expect(await baseUrlUsed()).toBe("http://localhost:3333/api/v1/me/vouchers");
+  });
+
+  it("uses production on any other host", async () => {
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, hostname: "portal.example.com", pathname: original.pathname, search: "" },
+    });
+    try {
+      expect(await baseUrlUsed()).toBe("https://data.altonaut.id/api/v1/me/vouchers");
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+    }
+  });
+});
