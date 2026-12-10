@@ -5,9 +5,25 @@
 //   1. window.__ALTONAUT_API_BASE_URL override (set before this script loads)
 //   2. localhost/loopback -> dev backend
 //   3. anything else (e.g. the deployed Omada portal) -> prod backend
-// const API_BASE_URL = "http://localhost:3333/api/v1";
-// uncomment this when ready to prod.
-const API_BASE_URL = "https://data.altonaut.id/api/v1";
+const PROD_API_BASE_URL = "https://data.altonaut.id/api/v1";
+const DEV_API_BASE_URL = "http://localhost:3333/api/v1";
+
+const resolveApiBaseUrl = () => {
+  try {
+    const override = window.__ALTONAUT_API_BASE_URL;
+    if (typeof override === "string" && override.trim()) {
+      return override.trim().replace(/\/+$/, "");
+    }
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) {
+      return DEV_API_BASE_URL;
+    }
+  } catch {
+    // No window/location: use production.
+  }
+  return PROD_API_BASE_URL;
+};
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 // Utility functions
 const getQueryParams = () => {
