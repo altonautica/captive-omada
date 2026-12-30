@@ -167,6 +167,17 @@ const URLUtils = {
   },
 
   getParam: (key) => URLUtils.getQueryParams()[key],
+
+  // The page a guest asked for comes from the address bar, so only web links count.
+  webLink: (value) => {
+    if (typeof value !== "string" || !value) return undefined;
+    try {
+      const { protocol, href } = new URL(value, window.location.href);
+      return protocol === "https:" || protocol === "http:" ? href : undefined;
+    } catch {
+      return undefined;
+    }
+  },
 };
 
 // Extract URL parameters
@@ -298,11 +309,14 @@ window.submitVoucherAuth = async function submitVoucherAuth(
       onSuccess && onSuccess(result);
 
       // Handle redirect
-      const redirectUrl =
-        (typeof result.result === "string" ? result.result : undefined) ||
-        result.landingUrl ||
-        globalConfig.landingUrl ||
-        originUrl;
+      const redirectUrl = [
+        result.result,
+        result.landingUrl,
+        globalConfig.landingUrl,
+        originUrl,
+      ]
+        .map(URLUtils.webLink)
+        .find(Boolean);
 
       if (redirectUrl) {
         try {
